@@ -11,8 +11,7 @@
 |---|---|
 | [be5000/GUIDE.md](be5000/GUIDE.md) | BE5000 설치, 주의사항, 복구 |
 | [be5000/setup-router.sh](be5000/setup-router.sh) | 설치 후 실행: 보안 기본값 + AdGuard Home + WireGuard 서버 |
-| [nas2dual/GUIDE.md](nas2dual/GUIDE.md) | 진단 → 커스텀 빌드 → 설치 → 디스크/서비스 |
-| [nas2dual/diag.sh](nas2dual/diag.sh), [find-dtb.py](nas2dual/find-dtb.py) | 2번 베이 위치 확인, 순정 DTB 추출 |
+| [nas2dual/GUIDE.md](nas2dual/GUIDE.md) | 하드웨어 확인 결과 → 커스텀 빌드 → 설치 → 디스크/서비스 |
 | [nas2dual/patch/](nas2dual/patch/) | NAS2dual DTS, 빌드 스크립트, 패키지 시드 |
 | [.github/workflows/build-nas2dual.yml](.github/workflows/build-nas2dual.yml) | GitHub Actions 빌드. 매일 새 25.12 태그를 확인해 자동으로 빌드하고 Release로 올림 |
 | [.github/workflows/watch-upstream.yml](.github/workflows/watch-upstream.yml) | 매일 확인: BE5000 새 릴리스, PR #23960 머지, OpenWrt 새 메이저 버전 → 이슈를 만들어 알림 |
@@ -20,8 +19,8 @@
 
 ## 진행 순서
 
-1. **NAS 진단**: 완료 (2번 베이 = ahci0 포트1, DTS 확정)
-2. **NAS 빌드 → sysupgrade → setup-nas.sh**: 공유기와 상관없이 먼저 해도 됨
+1. **NAS**: 완료 (2026-12-03). 빌드 → 순정 UI로 initramfs → sysupgrade → setup-nas.sh. 새 Release가 나오면 sysupgrade로 업데이트
+2. **NAS 디스크 교체**: [GUIDE §4](nas2dual/GUIDE.md) (데이터가 있는 디스크는 포맷하지 말고 레이블만)
 3. **BE5000**: UART 어댑터를 준비한 다음 설치 → `setup-router.sh` → zapret 설정
 
 ## opkg → apk 명령 대응

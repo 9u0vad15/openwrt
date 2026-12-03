@@ -1,7 +1,7 @@
 #!/bin/sh
 # NAS2dual initial setup (run on the NAS after installing the nas2dual image)
 #   scp -O setup-nas.sh root@<NAS-IP>:/tmp/ && ssh root@<NAS-IP> sh /tmp/setup-nas.sh
-# Prerequisite: format each disk ext4 with labels disk1 and disk2 (see GUIDE.md step 4). This script does not format anything.
+# Prerequisite: ext4 disks labelled disk1 and disk2 (see GUIDE.md step 4). This script does not format anything.
 set -e
 
 HOSTNAME_NEW="${HOSTNAME_NEW:-nas2dual}"
@@ -84,11 +84,11 @@ uci commit hd-idle
 say "Fan control: level 0/1/2 from HDD and CPU temperature (thresholds in /etc/config/fancontrol)"
 [ -f /etc/config/fancontrol ] || cat > /etc/config/fancontrol <<'EOF'
 config fancontrol 'main'
-	option interval '30'
-	option hdd_l1 '40'
-	option hdd_l2 '45'
-	option cpu_l1 '60'
-	option cpu_l2 '70'
+	option interval '10'
+	option hdd_l1 '25'
+	option hdd_l2 '35'
+	option cpu_l1 '30'
+	option cpu_l2 '45'
 	option hysteresis '3'
 EOF
 cat > /usr/sbin/fancontrol <<'EOF'
@@ -97,11 +97,11 @@ cat > /usr/sbin/fancontrol <<'EOF'
 # Thresholds: /etc/config/fancontrol. After a change: /etc/init.d/fancontrol restart
 . /lib/functions.sh
 config_load fancontrol
-config_get IV main interval 30
-config_get H1 main hdd_l1 40
-config_get H2 main hdd_l2 45
-config_get C1 main cpu_l1 60
-config_get C2 main cpu_l2 70
+config_get IV main interval 10
+config_get H1 main hdd_l1 25
+config_get H2 main hdd_l2 35
+config_get C1 main cpu_l1 30
+config_get C2 main cpu_l2 45
 config_get HY main hysteresis 3
 
 FAN= CPU=
