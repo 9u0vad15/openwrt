@@ -26,6 +26,8 @@ CONFIG_PACKAGE_ksmbd-server=y
 CONFIG_PACKAGE_luci-app-ksmbd=y
 CONFIG_PACKAGE_hd-idle=y
 CONFIG_PACKAGE_luci-app-hd-idle=y
+# Windows finds \nas2dual by name (LLMNR) and lists it under Network (WS-Discovery)
+CONFIG_PACKAGE_wsdd2=y
 
 # Router-only defaults dropped: the NAS is a LAN client (firewall4 stays)
 # CONFIG_PACKAGE_dnsmasq is not set

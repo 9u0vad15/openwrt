@@ -14,6 +14,7 @@ uci set system.@system[0].hostname="$HOSTNAME_NEW"
 uci set system.@system[0].zonename='Asia/Seoul'
 uci set system.@system[0].timezone='KST-9'
 uci commit system
+/etc/init.d/system reload   # apply the hostname now (ksmbd and wsdd2 read it when they restart below)
 
 say "Hardening: SSH on LAN only, LuCI over HTTPS"
 uci set dropbear.@dropbear[0].Interface='lan'
@@ -171,7 +172,7 @@ for f in /usr/sbin/fancontrol /etc/init.d/fancontrol; do
 done
 
 say "Restarting services"
-for s in dropbear uhttpd ksmbd hd-idle fancontrol; do
+for s in dropbear uhttpd ksmbd wsdd2 hd-idle fancontrol; do
 	/etc/init.d/$s enable 2>/dev/null || true
 	/etc/init.d/$s restart 2>/dev/null || true
 done

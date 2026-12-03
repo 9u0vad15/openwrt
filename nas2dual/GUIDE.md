@@ -101,6 +101,7 @@ ssh -t root@<NAS-IP> ksmbd.adduser -a nas    # SMB 비밀번호 설정
 | 시간대 KST, SSH는 LAN에서만, LuCI는 HTTPS로 강제 | `luci-ssl` (이미지에 포함) |
 | 레이블 기반 자동 마운트 `/mnt/disk1`, `/mnt/disk2` | `block-mount` (이미지에 포함) |
 | SMB 공유 `\\nas2dual\disk1`, `disk2` (LAN 전용) | `ksmbd-server`, `luci-app-ksmbd` (이미지에 포함, 커널 SMB 서버: 가볍고 빠름) |
+| Windows에서 이름(`nas2dual`)으로 찾기, 탐색기 "네트워크"에 표시 | `wsdd2` (이미지에 포함) |
 | 20분 유휴 시 스핀다운 | `hd-idle`, `luci-app-hd-idle` (이미지에 포함) |
 
 NAS는 공유기 뒤 LAN 클라이언트(기본값: `eth0 eth1` 브리지, DHCP)로 둔다. 공유기에서 **고정 DHCP 할당**을 해 줄 것.
