@@ -33,7 +33,8 @@ T=target/linux/mvebu
 cp "$HERE/armada-385-nas2dual.dts" $T/files/arch/arm/boot/dts/marvell/
 
 # 2) Image device definition: reuse the NAS1dual one. The kernel header
-#    (iptime-naspkg nas1dual) is kept as is because it is already known to boot.
+#    (iptime-naspkg nas1dual) is kept as is because it is already known to boot;
+#    the initramfs header model is renamed to nas2dual after the build (step 5).
 if ! grep -q 'Device/iptime_nas2dual' $T/image/cortexa9.mk; then
 	awk '{ print } /^TARGET_DEVICES \+= iptime_nas1dual$/ {
 		print ""
@@ -72,6 +73,11 @@ make -j"$(nproc)" download
 make -j"$(nproc)" || make -j1 V=s
 
 OUT=bin/targets/mvebu/cortexa9
+# The stock web UI rejects a header model other than its own. The checksum depends only on the
+# name length, so nas1dual -> nas2dual (same length) keeps it valid.
+I=$OUT/openwrt-mvebu-cortexa9-iptime_nas2dual-initramfs-kernel.bin
+printf 'nas2dual' | dd of="$I" bs=1 seek=0 count=8 conv=notrunc status=none
+(cd $OUT && N=${I##*/} && sed -i "/ \*$N$/d" sha256sums && sha256sum -b "$N" >> sha256sums)
 echo
 echo "== Done =="
 ls -lh $OUT/*nas2dual*
