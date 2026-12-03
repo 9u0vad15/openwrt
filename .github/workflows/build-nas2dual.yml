@@ -41,7 +41,7 @@ jobs:
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
       # GitHub deletes caches unused for 7 days; point releases come every few weeks, so touch it daily
       - if: steps.t.outputs.build == 'false'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.ccache
           key: ccache-keepalive
@@ -59,10 +59,10 @@ jobs:
       # build.sh points CONFIG_CCACHE_DIR here. The toolchain is rebuilt each run: compare compilers by version, not by file time
       CCACHE_COMPILERCHECK: '%compiler% -v'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: ~/.ccache
           key: ccache-${{ github.run_id }}
@@ -73,7 +73,7 @@ jobs:
         if: always()
         run: $HOME/owrt/staging_dir/host/bin/ccache -s || true
       - if: always()   # also after a failed build, so a retry starts warm
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.ccache
           key: ccache-${{ github.run_id }}-${{ github.run_attempt }}
