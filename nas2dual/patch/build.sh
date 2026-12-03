@@ -32,15 +32,28 @@ T=target/linux/mvebu
 # 1) DTS
 cp "$HERE/armada-385-nas2dual.dts" $T/files/arch/arm/boot/dts/marvell/
 
-# 2) Image device definition: reuse the NAS1dual one. The kernel header
-#    (iptime-naspkg nas1dual) is kept as is because it is already known to boot;
-#    the initramfs header model is renamed to nas2dual after the build (step 5).
+# 2) Image device definition: reuse the NAS1dual one, but write "nas2dual" as the header model.
+#    The stock web UI rejects any other model name. iptime-naspkg only knows nas1/nas1dual,
+#    so add nas2dual to its table (same board type; the checksum depends only on the name length).
+mkdir -p tools/firmware-utils/patches
+cat > tools/firmware-utils/patches/900-iptime-naspkg-nas2dual.patch <<'EOF'
+--- a/src/iptime-naspkg.c
++++ b/src/iptime-naspkg.c
+@@ -81,6 +81,7 @@
+ struct board_info boards[] = {
+ 	{ .model = "nas1", .type = BOARD_KIRKWOOD },
+ 	{ .model = "nas1dual", .type = BOARD_ARMADA380 },
++	{ .model = "nas2dual", .type = BOARD_ARMADA380 },
+ 	{ /* sentinel */ }
+ };
+EOF
 if ! grep -q 'Device/iptime_nas2dual' $T/image/cortexa9.mk; then
 	awk '{ print } /^TARGET_DEVICES \+= iptime_nas1dual$/ {
 		print ""
 		print "define Device/iptime_nas2dual"
 		print "  $(Device/iptime_nas1dual)"
 		print "  DEVICE_MODEL := NAS2dual"
+		print "  KERNEL := kernel-bin | append-dtb | iptime-naspkg nas2dual"
 		print "  SUPPORTED_DEVICES += iptime,nas1dual"
 		print "endef"
 		print "TARGET_DEVICES += iptime_nas2dual"
@@ -73,11 +86,9 @@ make -j"$(nproc)" download
 make -j"$(nproc)" || make -j1 V=s
 
 OUT=bin/targets/mvebu/cortexa9
-# The stock web UI rejects a header model other than its own. The checksum depends only on the
-# name length, so nas1dual -> nas2dual (same length) keeps it valid.
-I=$OUT/openwrt-mvebu-cortexa9-iptime_nas2dual-initramfs-kernel.bin
-printf 'nas2dual' | dd of="$I" bs=1 seek=0 count=8 conv=notrunc status=none
-(cd $OUT && N=${I##*/} && sed -i "/ \*$N$/d" sha256sums && sha256sum -b "$N" >> sha256sums)
+for f in $OUT/*nas2dual-initramfs-kernel.bin $OUT/*nas2dual-squashfs-sysupgrade.bin; do
+	[ "$(head -c 8 "$f")" = nas2dual ] || { echo "header model is not nas2dual: $f" >&2; exit 1; }
+done
 echo
 echo "== Done =="
 ls -lh $OUT/*nas2dual*
