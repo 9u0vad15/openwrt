@@ -1,0 +1,39 @@
+# ipTIME NAS2dual - OpenWrt 25.12 build seed (build.sh runs make defconfig on it)
+CONFIG_TARGET_mvebu=y
+CONFIG_TARGET_mvebu_cortexa9=y
+CONFIG_TARGET_mvebu_cortexa9_DEVICE_iptime_nas2dual=y
+# initramfs-kernel.bin (iptime-naspkg format): first install from the stock firmware's web UI
+CONFIG_TARGET_ROOTFS_INITRAMFS=y
+
+# A custom-built kernel cannot use kmods from the official repo (the kernel
+# hash differs). Build every kmod into a local repo so they can be added later.
+CONFIG_ALL_KMODS=y
+
+# Included in the image: web UI, disk mounting, file systems
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_luci-ssl=y
+CONFIG_PACKAGE_block-mount=y
+CONFIG_PACKAGE_e2fsprogs=y
+CONFIG_PACKAGE_kmod-fs-ext4=y
+CONFIG_PACKAGE_kmod-fs-exfat=y
+CONFIG_PACKAGE_kmod-fs-ntfs3=y
+CONFIG_PACKAGE_kmod-usb-storage=y
+CONFIG_PACKAGE_kmod-usb-storage-uas=y
+CONFIG_PACKAGE_smartmontools=y
+
+# NAS services in the image, so a sysupgrade keeps them
+CONFIG_PACKAGE_ksmbd-server=y
+CONFIG_PACKAGE_luci-app-ksmbd=y
+CONFIG_PACKAGE_hd-idle=y
+CONFIG_PACKAGE_luci-app-hd-idle=y
+
+# Router-only defaults dropped: the NAS is a LAN client (firewall4 stays)
+# CONFIG_PACKAGE_dnsmasq is not set
+# CONFIG_PACKAGE_odhcpd-ipv6only is not set
+# CONFIG_PACKAGE_ppp is not set
+# CONFIG_PACKAGE_ppp-mod-pppoe is not set
+# CONFIG_PACKAGE_odhcp6c is not set
+
+# ccache: rebuilds of a new tag reuse earlier compiler output (cached between GitHub runs)
+CONFIG_DEVEL=y
+CONFIG_CCACHE=y

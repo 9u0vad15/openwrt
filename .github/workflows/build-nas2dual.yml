@@ -1,0 +1,92 @@
+name: build-nas2dual
+# Runs daily: when a new v25.12.x tag appears, builds it and publishes a GitHub Release (nas2dual-<tag>).
+# Manual runs always build (an existing release is overwritten).
+on:
+  schedule:
+    - cron: '0 18 * * *'   # daily at 03:00 KST
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: OpenWrt tag (empty = latest v25.12.x)
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  SERIES: v25.12   # change this when moving to the next major release
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.t.outputs.tag }}
+      build: ${{ steps.t.outputs.build }}
+    steps:
+      - id: t
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="$INPUT_TAG"
+          [ -n "$TAG" ] || TAG=$(git ls-remote --tags --refs https://github.com/openwrt/openwrt.git "$SERIES.*" \
+            | sed 's#.*/##' | grep -v -- '-rc' | sort -V | tail -1)
+          [ -n "$TAG" ] || { echo "no tag found"; exit 1; }
+          BUILD=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && gh release view "nas2dual-$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            BUILD=false
+          fi
+          echo "tag=$TAG build=$BUILD"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+      # GitHub deletes caches unused for 7 days; point releases come every few weeks, so touch it daily
+      - if: steps.t.outputs.build == 'false'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.ccache
+          key: ccache-keepalive
+          restore-keys: ccache-
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+      CCACHE_DIR: /home/runner/.ccache
+      CCACHE_MAXSIZE: 4G
+      # build.sh points CONFIG_CCACHE_DIR here. The toolchain is rebuilt each run: compare compilers by version, not by file time
+      CCACHE_COMPILERCHECK: '%compiler% -v'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ github.run_id }}
+          restore-keys: ccache-
+      - name: Build
+        run: WORKDIR=$HOME/owrt bash nas2dual/patch/build.sh "$TAG"
+      - name: ccache stats
+        if: always()
+        run: $HOME/owrt/staging_dir/host/bin/ccache -s || true
+      - if: always()   # also after a failed build, so a retry starts warm
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Publish release
+        run: |
+          B=$HOME/owrt/bin
+          mkdir rel
+          cp $B/targets/mvebu/cortexa9/*nas2dual* $B/targets/mvebu/cortexa9/sha256sums rel/
+          tar -C $B/targets/mvebu/cortexa9 -czf rel/kmods.tar.gz packages
+          R="nas2dual-$TAG"
+          NOTES="OpenWrt $TAG for ipTIME NAS2dual. Install: sysupgrade (see nas2dual/GUIDE.md section 3). kmods.tar.gz = kmod repository for this kernel."
+          if gh release view "$R" >/dev/null 2>&1; then
+            gh release upload "$R" rel/* --clobber
+          else
+            gh release create "$R" rel/* --title "NAS2dual $TAG" --notes "$NOTES"
+          fi

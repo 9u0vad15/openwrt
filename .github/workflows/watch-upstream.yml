@@ -1,0 +1,46 @@
+name: watch-upstream
+# Checks upstream daily and opens one issue per event (GitHub notifies the repo owner by e-mail and app).
+#  - new BE5000 (pabragin) release
+#  - OpenWrt PR #23960 (BE5000 upstream support) merged or closed
+#  - new OpenWrt major release (build-nas2dual's SERIES needs updating)
+on:
+  schedule:
+    - cron: '30 0 * * *'   # daily at 09:30 KST
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SERIES: v25.12   # keep in sync with build-nas2dual.yml
+    steps:
+      - run: |
+          set -eu
+          notify() {   # $1 = title (identical titles are not reopened), $2 = body
+            if gh issue list -R "$GITHUB_REPOSITORY" --state all --limit 1000 --json title --jq '.[].title' | grep -Fxq "$1"; then
+              echo "already notified: $1"
+            else
+              gh issue create -R "$GITHUB_REPOSITORY" --title "$1" --body "$2"
+            fi
+          }
+
+          REL=$(gh api repos/pabragin/xiaomi-be5000-openwrt/releases/latest --jq .tag_name)
+          notify "BE5000 release: $REL" "New release: https://github.com/pabragin/xiaomi-be5000-openwrt/releases/tag/$REL
+          Read the release notes, then upgrade following be5000/GUIDE.md section 6. Re-run the apk add part of setup-router.sh afterwards."
+
+          PR=$(gh api repos/openwrt/openwrt/pulls/23960 --jq 'if .merged then "merged" else .state end')
+          if [ "$PR" != open ]; then
+            notify "OpenWrt PR #23960: $PR" "BE5000 upstream support PR is now $PR: https://github.com/openwrt/openwrt/pull/23960
+          If merged: check whether the official snapshot image can be installed over the community build (flash layout may differ)."
+          fi
+
+          LATEST=$(git ls-remote --tags --refs https://github.com/openwrt/openwrt.git 'v*' \
+            | sed 's#.*/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          case "$LATEST" in
+            "$SERIES".*) echo "major unchanged: $LATEST" ;;
+            *) notify "OpenWrt new major: $LATEST" "OpenWrt $LATEST is out. Test nas2dual/patch/build.sh against it, then update SERIES in both workflows. $SERIES will stop getting security fixes later." ;;
+          esac
