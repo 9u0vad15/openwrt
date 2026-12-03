@@ -16,7 +16,7 @@
 | [nas2dual/patch/](nas2dual/patch/) | NAS2dual DTS, 빌드 스크립트, 패키지 시드 |
 | [.github/workflows/build-nas2dual.yml](.github/workflows/build-nas2dual.yml) | GitHub Actions 빌드. 매일 새 25.12 태그를 확인해 자동으로 빌드하고 Release로 올림 |
 | [.github/workflows/watch-upstream.yml](.github/workflows/watch-upstream.yml) | 매일 확인: BE5000 새 릴리스, PR #23960 머지, OpenWrt 새 메이저 버전 → 이슈를 만들어 알림 |
-| [nas2dual/setup-nas.sh](nas2dual/setup-nas.sh) | 설치 후 실행: 마운트, SMB(ksmbd), hd-idle |
+| [nas2dual/setup-nas.sh](nas2dual/setup-nas.sh) | 설치 후 실행: 마운트, SMB(ksmbd), hd-idle, 팬 속도 제어 |
 
 ## 진행 순서
 
