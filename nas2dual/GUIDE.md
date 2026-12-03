@@ -6,12 +6,12 @@
 |---|---|
 | 공식 지원 | NAS1dual만 지원 (`mvebu/cortexa9`, Armada 385, RAM 2GB, SPI NOR 64MB). NAS2dual용 포트·DTS는 어디에도 없음 |
 | NAS2dual 순정 펌웨어 | `nas2dual_1.3.06.pkg`를 분석한 결과 Linux 3.10.39 (Marvell LSP), DTB는 pkg 안에 없음 → **U-Boot가 DTB를 넘겨주는 구조로 추정** |
-| 디스크 1개만 보이는 원인 (추정) | NAS1dual DTS는 `&ahci0`의 `sata-port@0` 하나만 정의함. 리눅스 `libahci_platform`은 자식 노드가 있으면 **노드가 없는 포트를 마스킹**하므로 2번 베이가 probe되지 않음. 2번 베이는 `ahci0` 포트1 또는 `ahci1`(sata@e0000) 포트0 중 하나일 것 |
-| 해결 | NAS1dual DTS를 include하고 두 후보 포트를 모두 켠 `armada-385-nas2dual.dts`로 커스텀 빌드 ([patch/](patch/)) |
+| 디스크 1개만 보이는 원인 | NAS1dual DTS는 `&ahci0`의 `sata-port@0` 하나만 정의함. 리눅스 `libahci_platform`은 자식 노드가 있으면 **노드가 없는 포트를 마스킹**하므로 2번 베이가 probe되지 않음. 2번 베이는 **`ahci0` 포트1** (실기 확인: ata2 link up, `ahci1` 포트0은 link down) |
+| 해결 | NAS1dual DTS를 include하고 `ahci0` 포트1을 추가한 `armada-385-nas2dual.dts`로 커스텀 빌드 ([patch/](patch/)) |
 
-> 아직 확인되지 않은 것: 2번 베이의 실제 위치, 2번 베이 전원 GPIO가 따로 있는지(NAS1dual은 gpio1 20 하나), LED·버튼·팬 GPIO가 NAS1dual과 같은지. 1단계 진단으로 확인한다.
+> 2026-12-03 실기 확인: 두 디스크 모두 인식됨(별도 전원 GPIO 불필요). 아직 확인되지 않은 것: LED·버튼·팬 GPIO가 NAS1dual과 같은지.
 
-## 1. 진단 (지금 설치된 NAS1dual 이미지에서)
+## 1. 진단 (완료: 2번 베이 = ahci0 포트1. 다른 하드웨어를 확인할 때만 필요)
 
 디스크 2개를 모두 꽂고:
 

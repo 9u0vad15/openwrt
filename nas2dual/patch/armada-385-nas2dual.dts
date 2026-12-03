@@ -3,11 +3,9 @@
  * ipTIME NAS2dual: identical to the NAS1dual except for the second disk bay.
  *
  * The NAS1dual DTS enables only ahci0/port0. libahci_platform masks any
- * AHCI port that has no child node, so bay 2 is never probed. Which port
- * bay 2 actually sits on (ahci0 port1 or ahci1 port0) has not been confirmed.
- * Both candidates are enabled below; a port with no disk just logs
- * "SATA link down". After diag.sh shows where bay 2 is, delete the
- * candidates that are not used.
+ * AHCI port that has no child node, so bay 2 is never probed. Bay 2 is
+ * ahci0 port1 (confirmed on hardware: ata2 link up, while ahci1 port0
+ * stayed link down).
  */
 
 #include "armada-385-nas1dual.dts"
@@ -17,7 +15,7 @@
 	compatible = "iptime,nas2dual", "marvell,armada385", "marvell,armada380";
 };
 
-/* Candidate A: second port of the first controller */
+/* Bay 2: second port of the first controller */
 &ahci0 {
 	sata-port@1 {
 		reg = <1>;
@@ -26,15 +24,3 @@
 	};
 };
 
-/* Candidate B: second controller (sata@e0000) */
-&ahci1 {
-	status = "okay";
-	#address-cells = <1>;
-	#size-cells = <0>;
-
-	sata-port@0 {
-		reg = <0>;
-		target-supply = <&reg_sata_power>;
-		#thermal-sensor-cells = <0>;
-	};
-};

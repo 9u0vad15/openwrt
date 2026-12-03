@@ -20,7 +20,7 @@
 
 ## 진행 순서
 
-1. **NAS 진단**: 지금 설치된 NAS1dual 이미지에서 `diag.sh` 실행 → 결과로 DTS 확정
+1. **NAS 진단**: 완료 (2번 베이 = ahci0 포트1, DTS 확정)
 2. **NAS 빌드 → sysupgrade → setup-nas.sh**: 공유기와 상관없이 먼저 해도 됨
 3. **BE5000**: UART 어댑터를 준비한 다음 설치 → `setup-router.sh` → zapret 설정
 
