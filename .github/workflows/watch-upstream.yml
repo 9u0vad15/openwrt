@@ -44,3 +44,10 @@ jobs:
             "$SERIES".*) echo "major unchanged: $LATEST" ;;
             *) notify "OpenWrt new major: $LATEST" "OpenWrt $LATEST is out. Test nas2dual/patch/build.sh against it, then update SERIES in both workflows. $SERIES will stop getting security fixes later." ;;
           esac
+
+  prune:
+    needs: watch
+    if: ${{ !cancelled() }}
+    permissions:
+      actions: write
+    uses: ./.github/workflows/prune-runs.yml

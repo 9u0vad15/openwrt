@@ -90,3 +90,10 @@ jobs:
           else
             gh release create "$R" rel/* --title "NAS2dual $TAG" --notes "$NOTES"
           fi
+
+  prune:
+    needs: [check, build]
+    if: ${{ !cancelled() }}   # also when build was skipped or failed; the current run itself is kept
+    permissions:
+      actions: write
+    uses: ./.github/workflows/prune-runs.yml

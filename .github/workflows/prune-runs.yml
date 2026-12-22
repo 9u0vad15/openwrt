@@ -1,0 +1,25 @@
+name: prune-runs
+# Reusable: deletes every successful earlier run of the calling workflow, so the list keeps only the latest run
+# plus failed/cancelled runs (kept for their logs; delete those by hand once handled).
+# Call it as the last job with `permissions: actions: write`.
+on:
+  workflow_call:
+
+jobs:
+  prune:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          set -eu
+          # GITHUB_RUN_ID is the caller's run, so this resolves the caller's workflow
+          WF=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .workflow_id)
+          # collect all ids first: deleting while paginating would shift pages and skip runs
+          IDS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/$WF/runs?status=success&per_page=100" \
+            --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id")
+          for ID in $IDS; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$ID" && echo "deleted $ID"
+          done
